@@ -2,7 +2,7 @@
 # DO NOT MODIFY THIS FILE!
 # Any changes made here will be overwritten.
 {
-  programs.noctalia-greeter = {
+  services.displayManager.noctalia-greeter = {
     enable = true;
 
     settings = {

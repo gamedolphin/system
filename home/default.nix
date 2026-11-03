@@ -19,9 +19,7 @@
   home.stateVersion = user.stateVersion;
 
   home.packages = with pkgs; [
-    audacity # audio recording
     zoom-us # meetings
-    handbrake # video transcoding
     xdg-utils # utils, for screensharing
     vlc # media player
     discord # other chat

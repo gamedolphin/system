@@ -5,7 +5,6 @@
 {
   boot = {
     initrd = {
-      verbose = false; # its a lot of logs. dont need it, unless we do.
       kernelModules = [ ]; # no kernel modules on boot
     };
 

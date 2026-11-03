@@ -534,7 +534,6 @@ This file has most of the settings the control how the computer boots up.
   {
     boot = {
       initrd = {
-        verbose = false; # its a lot of logs. dont need it, unless we do.
         kernelModules = [ ]; # no kernel modules on boot
       };
 
@@ -562,7 +561,7 @@ This file has most of the settings the control how the computer boots up.
 
 #+begin_src nix :tangle configuration/login.nix :noweb tangle :mkdirp yes
   {
-    programs.noctalia-greeter = {
+    services.displayManager.noctalia-greeter = {
       enable = true;
 
       settings = {
@@ -853,9 +852,11 @@ Adding it to the global packages makes it easier to launch in arbitrary location
       with llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
       [
         claude-code
+        claude-agent-acp # runs claude code in emacs's agent-shell
         pi
         agent-browser
         codex
+        codex-acp # runs codex in emacs's agent-shell
         codegraph
         chatgpt
         claude-desktop
@@ -1515,9 +1516,7 @@ A bunch of programs that I use.
 #+name: home-packages
 #+begin_src nix
   home.packages = with pkgs; [
-    audacity # audio recording
     zoom-us # meetings
-    handbrake # video transcoding
     xdg-utils # utils, for screensharing
     vlc # media player
     discord # other chat
@@ -1547,66 +1546,6 @@ Comments describe the emacs package and what it does.
       extraPackages =
         epkgs:
         let
-          gptelPinned = epkgs.melpaBuild {
-            pname = "gptel";
-            version = "20260825.0";
-            src = pkgs.fetchFromGitHub {
-              owner = "karthink";
-              repo = "gptel";
-              rev = "092bbc32fcada63404c572f6c3497c6d68d955f7";
-              hash = "sha256-TOnQcyQsKhmPAL0ZiJT18/GHwpLTN2deaJU0dalsq9A=";
-            };
-            packageRequires = [
-              epkgs.compat
-              epkgs.transient
-            ];
-          };
-          macherPinned = epkgs.melpaBuild {
-            pname = "macher";
-            version = "20260726.0";
-            src = pkgs.fetchFromGitHub {
-              owner = "kmontag";
-              repo = "macher";
-              rev = "fe3622449d73d5404cd34d3e5cdc3419c624b81e";
-              hash = "sha256-h86pDy+Va0X0VsQPaYulqmMFaCt6DqU5+hodgQ4MRHY=";
-            };
-            packageRequires = [ gptelPinned ];
-          };
-          gptelAgentPinned = epkgs.melpaBuild {
-            pname = "gptel-agent";
-            version = "20260823.0";
-            src = pkgs.fetchFromGitHub {
-              owner = "karthink";
-              repo = "gptel-agent";
-              rev = "326e0abb8c6db0e5c4c421bd9af495932ae94b62";
-              hash = "sha256-2eqY1MebzsDOpf3YEHy6o31TbpLA2iIPZMMVrscLYMk=";
-            };
-            files = ''(:defaults "agents" "skills")'';
-            packageRequires = [
-              epkgs.compat
-              gptelPinned
-              epkgs.orderless
-              epkgs.yaml
-            ];
-            patches = [ ./patches/gptel-agent-codex-stream.patch ];
-            postPatch = ''
-              substituteInPlace gptel-agent-tools.el \
-                --replace-fail '(flymake--diag-text diag)' '(flymake-diagnostic-text diag)' \
-                --replace-fail '(flymake--diag-beg diag)' '(flymake-diagnostic-beg diag)' \
-                --replace-fail \
-                  '        (let ((severity (flymake--diag-type diag)))' \
-                  '        (let* ((type (flymake-diagnostic-type diag))
-                 (severity (pcase (symbol-name (or (get type (intern "flymake-category")) type))
-                             ("flymake-error" :error)
-                             ("flymake-warning" :warning)
-                             ("flymake-note" :note)
-                             (_ type))))' \
-                --replace-fail \
-                  '                     (line-num (line-number-at-pos beg))' \
-                  '                     (_ (goto-char beg))
-                         (line-num (line-number-at-pos beg))'
-            '';
-          };
           gptelQuickPinned = epkgs.melpaBuild {
             pname = "gptel-quick";
             version = "20260607.0";
@@ -1618,71 +1557,40 @@ Comments describe the emacs package and what it does.
             };
             packageRequires = [
               epkgs.compat
-              gptelPinned
+              epkgs.gptel
             ];
             patches = [ ./patches/gptel-quick-codex-stream.patch ];
-          };
-          gptelMagitPinned = epkgs.melpaBuild {
-            pname = "gptel-magit";
-            version = "20250520.0";
-            src = pkgs.fetchFromGitHub {
-              owner = "ragnard";
-              repo = "gptel-magit";
-              rev = "f27c01821b67ed99ddf705c2b995f78b71394d8b";
-              hash = "sha256-AoWGHeO6CPQCuyASOh+xo6FzC2h9Nwdq1nEDNaU0WMs=";
-            };
-            packageRequires = [
-              epkgs.magit
-              epkgs.markdown-mode
-              gptelPinned
-            ];
-            patches = [ ./patches/gptel-magit-codex-stream.patch ];
           };
         in
         [
           # also install all tree sitter grammars
           epkgs.manualPackages.treesit-grammars.with-all-grammars
-          epkgs.nerd-icons # nerd fonts support
-          epkgs.doom-modeline # model line
-          epkgs.diminish # hides modes from modeline
-          epkgs.eldoc # doc support
           epkgs.pulsar # pulses the cursor when jumping about
-          epkgs.which-key # help porcelain
           epkgs.expreg # expand region
           epkgs.vundo # undo tree
           epkgs.puni # structured editing
           epkgs.avy # jumping utility
           epkgs.consult # emacs right click
           epkgs.embark # context actions
+          epkgs.embark-consult # embark actions on consult results
           epkgs.vertico # minibuffer completion
           epkgs.marginalia # annotations for completions
-          epkgs.crux # utilities
           epkgs.magit # git porcelain
-          epkgs.markdown-mode # gptel-magit explanation buffers
-          epkgs.nerd-icons-corfu # nerd icons for completion
+          epkgs.markdown-mode # markdown files, gptel chat, eglot docs
           epkgs.corfu # completion
-          epkgs.cape # completion extensions
           epkgs.orderless # search paradigm
-          epkgs.yasnippet # snippets support
-          epkgs.yasnippet-snippets # commonly used snippets
-          epkgs.rg # ripgrep
-          epkgs.exec-path-from-shell # load env and path
+          epkgs.yasnippet # lets eglot expand completion snippets
           epkgs.ghostel # better shell
           epkgs.nix-mode # nix lang
-          epkgs.hcl-mode # hashicorp file mode
-          epkgs.shell-pop # quick shell popup
-          epkgs.nixpkgs-fmt # format nix files
-          epkgs.f # string + file utilities
-          gptelPinned # chat, context, and one-region proposals
-          macherPinned # project review and multi-file proposals
-          gptelAgentPinned # diagnostics, introspection, and delegation
+          epkgs.gptel # chat, context, and one-region proposals
           gptelQuickPinned # fast identifier and region explanations
-          gptelMagitPinned # Magit diff explanation and commit drafts
+          epkgs.posframe # popups for gptel-quick
+          epkgs.gptel-commit # commit message drafts
           epkgs.agent-shell # acp-powered agent shell (uses claude-agent-acp)
+          epkgs.emcp # lets the agents talk to emacs
           epkgs.catppuccin-theme # catppuccin theme
+          epkgs.doom-modeline # mode line
           epkgs.eldoc-box # docs in a box
-          epkgs.sideline # mainly for flymake errors on the side
-          epkgs.sideline-flymake # mainly for flymake errors on the side
           epkgs.ben # support for loading envrc, async
         ];
     };
@@ -1695,6 +1603,12 @@ Comments describe the emacs package and what it does.
       _ZO_DOCTOR = "0";
     };
 
+    # emacs gets its PATH from the session, not from an interactive shell
+    home.sessionPath = [
+      "$HOME/.cargo/bin"
+      "$HOME/.local/bin"
+    ];
+
     home.file = {
       emacs-init = {
         source = ./early-init.el;
@@ -1705,12 +1619,6 @@ Comments describe the emacs package and what it does.
         source = ./init.el;
         target = ".emacs.d/init.el";
       };
-
-      emacs-user-lisp = {
-        source = ./user-lisp;
-        target = ".emacs.d/user-lisp";
-        recursive = true;
-      };
     };
 
     services.nextcloud-client = {
@@ -1719,34 +1627,10 @@ Comments describe the emacs package and what it does.
   }
 #+end_src
 
-** OpenAI subscription compatibility patches
-These patches keep the pinned companion packages compatible with the
-streaming-only Codex subscription endpoint.  They are generated here so this
-file remains the source of truth.
-
-#+begin_src diff :tangle home/emacs/patches/gptel-agent-codex-stream.patch :mkdirp yes
-  diff --git a/gptel-agent-tools.el b/gptel-agent-tools.el
-  --- a/gptel-agent-tools.el
-  +++ b/gptel-agent-tools.el
-  @@ -1432,6 +1432,7 @@
-                               (capitalize agent-type) description)))
-         (gptel--update-status " Calling Agent..." 'font-lock-escape-face)
-         (gptel-request prompt
-  +        :stream t
-           :context (gptel-agent--task-overlay where agent-type description)
-           :fsm (gptel-make-fsm :table gptel-send--transitions
-                                :handlers gptel-agent-request--handlers)
-  @@ -1452,7 +1453,8 @@
-                    (plist-put info :tracking-marker where))
-                  (gptel--display-tool-calls calls info))
-                 ((pred stringp)
-  -               (setq partial (concat partial resp))
-  +               (setq partial (concat partial resp)))
-  +              ('t
-                  ;; If tool use is pending, the agent isn't done, so we just
-                  ;; accumulate output without printing it.  We print at the end.
-                  (unless (plist-get info :tool-use)
-#+end_src
+** OpenAI subscription compatibility patch
+This patch keeps the pinned gptel-quick compatible with the streaming-only
+Codex subscription endpoint.  It is generated here so this file remains the
+source of truth.
 
 #+begin_src diff :tangle home/emacs/patches/gptel-quick-codex-stream.patch :mkdirp yes
   diff --git a/gptel-quick.el b/gptel-quick.el
@@ -1782,1032 +1666,391 @@ file remains the source of truth.
    (defun gptel-quick--frame-relative-coordinates (position)
 #+end_src
 
-#+begin_src diff :tangle home/emacs/patches/gptel-magit-codex-stream.patch :mkdirp yes
-  diff --git a/gptel-magit.el b/gptel-magit.el
-  index 40e9361..02b338a 100644
-  --- a/gptel-magit.el
-  +++ b/gptel-magit.el
-  @@ -115,6 +115,23 @@ Respects configured model/backend options."
-     (declare (indent 1))
-     (let* ((gptel-backend (or gptel-magit-backend gptel-backend))
-  -         (gptel-model (or gptel-magit-model gptel-model)))
-  +         (gptel-model (or gptel-magit-model gptel-model))
-  +         (gptel-use-tools nil)
-  +         (callback (plist-get (cdr args) :callback))
-  +         (response-text ""))
-  +    (when callback
-  +      (setcdr args
-  +              (plist-put
-  +               (cdr args) :callback
-  +             (lambda (response info)
-  +               (cond
-  +                ((stringp response)
-  +                 (setq response-text (concat response-text response)))
-  +                ((eq response t)
-  +                 (when (> (length response-text) 0)
-  +                   (funcall callback response-text info)))
-  +                (t
-  +                 (funcall callback response info)))))))
-  +    (setcdr args (plist-put (cdr args) :stream t))
-       (apply #'gptel-request args)))
-
-   (defun gptel-magit--generate (callback)
-#+end_src
-
 ** Early Initialization
 There are some emacs settings that can be configured before the gui shows up.
 And some of them help increase performance and let the gui show up that much faster.
 These are listed here.
 
 #+begin_src emacs-lisp :tangle home/emacs/early-init.el  :mkdirp yes
-  ;;; package --- early init -*- lexical-binding: t -*-
-
-  ;;; Commentary:
-  ;;; Prevents white flash and better Emacs defaults
-
+  ;;; early-init.el -*- lexical-binding: t -*-
   ;;; Code:
-  (set-language-environment "UTF-8")
 
-  (setq-default
-   default-frame-alist
-   '((background-color . "#1e1e2e")
-     (bottom-divider-width . 1)            ; Thin horizontal window divider
-     (foreground-color . "#bac2de")        ; Default foreground color
-     (fullscreen . maximized)              ; Maximize the window by default
-     (horizontal-scroll-bars . nil)        ; No horizontal scroll-bars
-     (left-fringe . 8)                     ; Thin left fringe
-     (menu-bar-lines . 0)                  ; No menu bar
-     (right-divider-width . 1)             ; Thin vertical window divider
-     (right-fringe . 8)                    ; Thin right fringe
-     (tool-bar-lines . 0)                  ; No tool bar
-     (undecorated . t)                     ; Remove extraneous X decorations
-     (vertical-scroll-bars . nil))         ; No vertical scroll-bars
+  (setq gc-cons-threshold most-positive-fixnum) ; no garbage collection during startup
+  (setq default-frame-alist
+        '((font . "Aporetic Sans Mono-12")
+          (background-color . "#1e1e2e")
+          (foreground-color . "#bac2de")
+          (fullscreen . maximized)
+          (undecorated . t)
+          (menu-bar-lines . 0)
+          (tool-bar-lines . 0)
+          (vertical-scroll-bars . nil)
+          (horizontal-scroll-bars . nil)
+          (right-divider-width . 1)
+          (bottom-divider-width . 1)))
 
-   user-full-name "Sandeep Nambiar"                ; ME!
+  (setq frame-inhibit-implied-resize t      ; changing font or fringes never resizes the window; niri controls size
+        frame-resize-pixelwise t)           ; fill the niri tile exactly, not in whole characters
+  (setq pgtk-wait-for-event-timeout 0.001)  ; stops completion popups and doc boxes from lagging on Wayland
 
-   ;; memory configuration
-   ;; Higher garbage collection threshold, prevents frequent gc locks, reset later
-   gc-cons-threshold most-positive-fixnum
-   ;; Ignore warnings for (obsolete) elisp compilations
-   byte-compile-warnings '(not obsolete)
-   ;; And other log types completely
-   warning-suppress-log-types '((comp) (bytecomp))
-   ;; Large files are okay in the new millenium.
-   large-file-warning-threshold 100000000
-   ;; dont show garbage collection messages at startup, will reset later
-   garbage-collection-messages nil
-   ;; native compilation
-   package-native-compile t
-   native-comp-warning-on-missing-source nil
-   native-comp-async-report-warnings-errors 'silent
+  (setq inhibit-startup-screen t
+        initial-scratch-message nil
+        initial-major-mode 'fundamental-mode) ;*scratch* doesn't load elisp-mode at startup
 
-
-   ;; Read more based on system pipe capacity
-   read-process-output-max (max (* 10240 10240) read-process-output-max)
-
-   ;; scroll configuration
-   scroll-margin 0                                 ; Lets scroll to the end of the margin
-   scroll-conservatively 100000                    ; Never recenter the window
-   scroll-preserve-screen-position 1               ; Scrolling back and forth
-
-   ;; frame config
-   ;; Improve emacs startup time by not resizing to adjust for custom settings
-   frame-inhibit-implied-resize t
-   ;; Dont resize based on character height / width but to exact pixels
-   frame-resize-pixelwise t
-
-   ;; backups & files
-   backup-directory-alist '(("." . "~/.backups/")) ; Don't clutter
-   backup-by-copying t                             ; Don't clobber symlinks
-   create-lockfiles nil                            ; Don't have temp files
-   delete-old-versions t                           ; Cleanup automatically
-   kept-new-versions 6                             ; Update every few times
-   kept-old-versions 2                             ; And cleanup even more
-   version-control t                               ; Version them backups
-   delete-by-moving-to-trash t                     ; Dont delete, send to trash instead
-
-   ;; startup
-   inhibit-startup-screen t                        ; I have already done the tutorial. Twice
-   inhibit-startup-message t                       ; I know I am ready
-   inhibit-startup-echo-area-message t             ; Yep, still know it
-   initial-scratch-message nil                     ; I know it is the scratch buffer!
-   initial-buffer-choice nil
-   inhibit-startup-buffer-menu t
-   inhibit-x-resources t
-   initial-major-mode 'fundamental-mode
-
-   pgtk-wait-for-event-timeout 0.001               ; faster child frames
-
-   ad-redefinition-action 'accept                  ; dont care about legacy things being redefined
-   inhibit-compacting-font-caches t
-
-   ;; tabs
-   tab-width 4                                     ; Always tab 4 spaces.
-   indent-tabs-mode nil                            ; Never use actual tabs.
-
-   ;; rendering
-   cursor-in-non-selected-windows nil              ; dont render cursors other windows
-
-   ;; packages
-   use-package-always-defer t
-
-   load-prefer-newer t
-
-   default-input-method nil
-
-   use-dialog-box nil
-
-   use-file-dialog nil
-
-   use-package-expand-minimally t
-
-   package-enable-at-startup nil
-
-   use-package-enable-imenu-support t
-
-   auto-mode-case-fold nil  ; No second pass of case-insensitive search over auto-mode-alist.
-
-   package-archives '(("melpa"        . "https://melpa.org/packages/")
-                      ("gnu"          . "https://elpa.gnu.org/packages/")
-                      ("nongnu"       . "https://elpa.nongnu.org/nongnu/")
-                      ("melpa-stable" . "https://stable.melpa.org/packages/"))
-
-   package-archive-priorities '(("gnu"    . 99)
-                                ("nongnu" . 80)
-                                ("melpa"  . 70)
-                                ("melpa-stable" . 50))
-   )
-   ;;; early-init.el ends here
+  ;;; early-init.el ends here
 #+end_src
 
 ** Initialization
 Now starts the main emacs configuration.
 
 #+begin_src emacs-lisp :tangle home/emacs/init.el :mkdirp yes
-      ;;; package --- Summary - My minimal Emacs init file -*- lexical-binding: t -*-
+  ;;; init.el -*- lexical-binding: t -*-
+  ;;; Code:
 
-      ;;; Commentary:
-      ;;; Simple Emacs setup I carry everywhere
+  ;;;; Startup
 
-      ;;; Code:
+  (add-hook 'emacs-startup-hook
+            (lambda () (setq gc-cons-threshold (* 100 1024 1024))))
+
   (setq custom-file (locate-user-emacs-file "custom.el"))
-  (load custom-file 'noerror)            ;; no error on missing custom file
+  (load custom-file 'noerror)
 
-  (require 'package)
-  (package-initialize)
+  (setq use-package-always-defer t
+        use-package-enable-imenu-support t)
 
-  (defun reset-custom-vars ()
-    "Resets the custom variables that were set to crazy numbers"
-    (setopt gc-cons-threshold (* 1024 1024 100))
-    (setopt garbage-collection-messages t))
+  (setq inhibit-startup-echo-area-message "nambiar")
+
+  ;;;; Core
+
+  (defun my/beginning-of-line-dwim ()
+    "Move to the first non-blank character; if already there, to column 0."
+    (interactive "^")
+    (let ((start (point)))
+      (back-to-indentation)
+      (when (= start (point))
+        (beginning-of-line))))
 
   (use-package emacs
     :custom
-    (native-comp-async-query-on-exit t)
-    (read-answer-short t)
-    (use-short-answers t)
-    (enable-recursive-minibuffers t)
-    (which-func-update-delay 1.0)
-    (visible-bell nil)
-    (custom-buffer-done-kill t)
-    (whitespace-line-column nil)
-    (x-underline-at-descent-line t)
-    (imenu-auto-rescan t)
-    (uniquify-buffer-name-style 'forward)
-    (confirm-nonexistent-file-or-buffer nil)
-    (create-lockfiles nil)
-    (make-backup-files nil)
-    (kill-do-not-save-duplicates t)
+    ;; Files
+    (make-backup-files nil)                  ; git is the backup; no foo~ files
+    (create-lockfiles nil)                   ; no .#foo links in the tree
+    (delete-by-moving-to-trash t)
+    (large-file-warning-threshold (* 100 1024 1024))
+    (confirm-nonexistent-file-or-buffer nil) ; C-x C-f new.txt opens without a confirm step
+    ;; Editing
+    (tab-width 4)
+    (indent-tabs-mode nil)
     (sentence-end-double-space nil)
-    (treesit-enabled-modes t)
-    (save-interprogram-paste-before-kill t)
-    (display-buffer-base-action
+    (kill-do-not-save-duplicates t)
+    (save-interprogram-paste-before-kill t)  ; text copied in another app survives the next kill
+    ;; Minibuffer
+    (use-short-answers t)
+    (enable-recursive-minibuffers t)         ; run a command from inside another prompt
+    (use-dialog-box nil)
+    (completion-ignore-case t)
+    (read-file-name-completion-ignore-case t)
+    (read-buffer-completion-ignore-case t)
+    ;; Display
+    (cursor-in-non-selected-windows nil)
+    (scroll-conservatively 101)              ; scroll line by line; never jump-recenter
+    (scroll-preserve-screen-position t)      ; C-v then M-v comes back to the same spot
+    (uniquify-buffer-name-style 'forward)    ; src/foo.rs and test/foo.rs, not foo.rs<2>
+    (display-buffer-base-action              ; reuse a window instead of splitting
      '((display-buffer-reuse-window display-buffer-use-some-window)))
-    :init
-    ;; base visual
-    (menu-bar-mode -1)                   ;; no menu bar
-    (toggle-scroll-bar -1)               ;; no scroll bar
-    (tool-bar-mode -1)                   ;; no tool bar either
-    (blink-cursor-mode -1)               ;; stop blinking
-
-    ;; font of the century
-    (add-to-list 'default-frame-alist
-                 '(font . "Aporetic Sans Mono-12"))
-
+    (imenu-auto-rescan t)
+    ;; Language servers send large JSON; read up to one full pipe (1 MiB) at a time.
+    (read-process-output-max (* 1024 1024))
+    (treesit-enabled-modes t)                ; Emacs 31: use every *-ts-mode that has a grammar
+    (isearch-lazy-count t)                   ; 3/17 in the search prompt
     :bind
-    (("C-<wheel-up>"   . pixel-scroll-precision) ; dont zoom in please, just scroll
-     ("C-<wheel-down>" . pixel-scroll-precision) ; dont zoom in either, just scroll
-     ("C-x k"          . kill-current-buffer))   ; kill the buffer, dont ask
+    (("C-<wheel-up>"   . pixel-scroll-precision) ; C-scroll scrolls instead of zooming
+     ("C-<wheel-down>" . pixel-scroll-precision)
+     ("C-x k"          . kill-current-buffer)
+     ("C-a"            . my/beginning-of-line-dwim))
     :hook
-    (text-mode . delete-trailing-whitespace-mode)
-    (prog-mode . delete-trailing-whitespace-mode)
-    (after-init . global-display-line-numbers-mode) ;; always show line numbers
-    (after-init . column-number-mode)               ;; column number in the mode line
-    (after-init . size-indication-mode)             ;; file size in the mode line
-    (after-init . pixel-scroll-precision-mode)      ;; smooth mouse scroll
-    (after-init . electric-pair-mode)               ;; i mean ... parens should auto create
-    (after-init . reset-custom-vars)
-    )
+    ((prog-mode text-mode) . delete-trailing-whitespace-mode) ; Emacs 31, runs on save
+    (after-init . global-display-line-numbers-mode)
+    (after-init . column-number-mode)
+    (after-init . pixel-scroll-precision-mode)
+    (after-init . electric-pair-mode)
+    :init
+    (blink-cursor-mode -1))
 
-  (use-package autorevert
-    :ensure nil
-    :custom
-    (auto-revert-interval 3)
-    (auto-revert-remote-files nil)
-    (auto-revert-use-notify t)
-    (auto-revert-avoid-polling nil)
-    (auto-revert-verbose t)
-    :hook
-    (after-init . global-auto-revert-mode))
+  ;;;; Remembering state across sessions
 
   (use-package recentf
-    :ensure nil
-    :commands (recentf-mode recentf-cleanup)
     :hook
     (after-init . recentf-mode)
     :custom
-    (recentf-auto-cleanup 'never)
-    (recentf-exclude
-     (list "\\.tar$" "\\.tbz2$" "\\.tbz$" "\\.tgz$" "\\.bz2$"
-           "\\.bz$" "\\.gz$" "\\.gzip$" "\\.xz$" "\\.zip$"
-           "\\.7z$" "\\.rar$"
-           "COMMIT_EDITMSG\\'"
-           "\\.\\(?:gz\\|gif\\|svg\\|png\\|jpe?g\\|bmp\\|xpm\\)$"
-           "-autoloads\\.el$" "autoload\\.el$"))
-
-    :config
-    ;; A cleanup depth of -90 ensures that `recentf-cleanup' runs before
-    ;; `recentf-save-list', allowing stale entries to be removed before the list
-    ;; is saved by `recentf-save-list', which is automatically added to
-    ;; `kill-emacs-hook' by `recentf-mode'.
+    (recentf-max-saved-items 200)            ; default 20 is too few for consult-buffer
+    (recentf-autosave-interval 300)          ; Emacs 31: don't lose the list on a crash
+    (recentf-auto-cleanup 'never)            ; don't stat every entry at startup...
+    (recentf-exclude '("\\.\\(?:gz\\|xz\\|zip\\|7z\\|tar\\|png\\|jpe?g\\|gif\\|svg\\)\\'"
+                       "COMMIT_EDITMSG\\'"
+                       "\\`/nix/store/"))
+     :config
     (add-hook 'kill-emacs-hook #'recentf-cleanup -90))
 
   (use-package savehist
-    :ensure nil
-    :commands (savehist-mode savehist-save)
-    :hook
-    (after-init . savehist-mode)
+    :hook (after-init . savehist-mode)
     :custom
-    (savehist-autosave-interval 600)
     (savehist-additional-variables
-     '(kill-ring                        ; clipboard
-       register-alist                   ; macros
-       mark-ring global-mark-ring       ; marks
-       search-ring regexp-search-ring)))
-
-  (use-package hl-line
-    :ensure nil
-    :custom
-    (hl-line-sticky-flag nil)
-    (global-hl-line-sticky-flag nil)
-    :hook
-    (after-init . global-hl-line-mode))
+     '(kill-ring search-ring regexp-search-ring register-alist)))
 
   (use-package saveplace
-    :ensure nil
-    :commands (save-place-mode save-place-local-mode)
-    :hook
-    (after-init . save-place-mode)
-    :custom
-    (save-place-limit 400))
+    :hook (after-init . save-place-mode))
 
-  (use-package nerd-icons
-    :custom
-    ;; disable bright icon colors
-    (nerd-icons-color-icons nil))
+  (use-package autorevert
+    :hook (after-init . global-auto-revert-mode))
+
+  ;;;; Look
+
+  (load-theme 'catppuccin t)
+
+  (use-package hl-line
+    :hook (after-init . global-hl-line-mode))
+
+  (use-package pulsar                         ; flash the line after a big jump
+    :hook (after-init . pulsar-global-mode)
+    :config
+    (set-face-background 'pulsar-generic (catppuccin-color 'sapphire)))
 
   (use-package doom-modeline
+    :hook (after-init . doom-modeline-mode)
     :custom
-    (inhibit-compacting-font-caches t)    ;; speed
-    (doom-modeline-buffer-file-name-style 'relative-from-project)
-    (doom-modeline-major-mode-icon nil)   ;; distracting icons, no thank you
-    (doom-modeline-buffer-encoding nil)   ;; everything is utf-8 anyway
-    (doom-modeline-buffer-state-icon nil) ;; the filename already shows me
-    (doom-modeline-lsp nil)               ;; lsp state is too distracting, too often
-    :hook (after-init . doom-modeline-mode))
+    (doom-modeline-buffer-file-name-style 'relative-from-project) ; proj/src/foo.rs
+    (doom-modeline-major-mode-icon nil)
+    (doom-modeline-buffer-state-icon nil)    ; the name turns yellow when unsaved
+    (doom-modeline-buffer-encoding nil))
 
-  (load-theme 'catppuccin :no-confirm)
-
-  (use-package diminish :demand t)         ;; declutter the modeline
-  (use-package eldoc
-    :diminish eldoc-mode
-    :custom
-    (eldoc-echo-area-use-multiline-p nil)) ;; docs for everything
-
-  (use-package eldoc-box
-    :defer t
-    :config
-    (set-face-background 'eldoc-box-border (catppuccin-color 'green))
-    (set-face-background 'eldoc-box-body (catppuccin-color 'base))
-    :bind
-    (("M-h" . eldoc-box-help-at-point)))
-
-  (use-package pulsar
-    :commands pulsar-global-mode pulsar-recenter-top pulsar-reveal-entry
-    :init
-    (defface pulsar-catppuccin
-      `((default :extend t)
-        (((class color) (min-colors 88) (background light))
-         :background ,(catppuccin-color 'sapphire))
-        (((class color) (min-colors 88) (background dark))
-         :background ,(catppuccin-color 'sapphire))
-        (t :inverse-video t))
-      "Alternative Catppuccin face for `pulsar-face'."
-      :group 'pulsar-faces)
-    :custom
-    (pulsar-face 'pulsar-catppuccin)
-    :hook
-    (after-init . pulsar-global-mode))
-
-  (use-package which-key
-    :commands which-key-mode
-    :diminish which-key-mode
-    :hook
-    (after-init . which-key-mode))
-
-  (use-package expreg
-    :bind ("M-m" . expreg-expand))
-
-  (use-package vundo) ;; undo tree
-
-  ;; better structured editing
-  (use-package puni
-    :commands puni-global-mode
-    :hook
-    (after-init . puni-global-mode))
-
-  (use-package avy
-    :bind
-    ("M-i" . avy-goto-char-2)
-    :custom
-    (avy-background t))
-
-  (use-package consult
-    :bind
-    ("C-x b"   . consult-buffer)     ;; orig. switch-to-buffer
-    ("M-y"     . consult-yank-pop)   ;; orig. yank-pop
-    ("M-g M-g" . consult-goto-line)  ;; orig. goto-line
-    ("M-g i"   . consult-imenu)      ;; consult version is interactive
-    ("M-g r"   . consult-ripgrep)    ;; find in project also works
-    :custom
-    (consult-narrow-key "<"))
+  ;;;; Completion
 
   (use-package vertico
-    :commands vertico-mode
+    :hook (after-init . vertico-mode))
+
+  (use-package minibuffer
+    :hook (minibuffer-setup . cursor-intangible-mode)
     :custom
-    (read-file-name-completion-ignore-case t)
-    (read-buffer-completion-ignore-case t)
-    (completion-ignore-case t)
-    (enable-recursive-minibuffers t)
-    (minibuffer-prompt-properties '(read-only t cursor-intangible t face minibuffer-prompt))
-    :init
-    (vertico-mode)
-    :hook
-    (minibuffer-setup-hook . cursor-intangible-mode))
-
-  (use-package marginalia
-    :commands marginalia-mode
-    :hook (after-init . marginalia-mode))
-
-  (use-package crux
-    :bind
-    ("C-c M-e" . crux-find-user-init-file)
-    ("C-c C-w" . crux-transpose-windows)
-    ("C-c M-d" . crux-find-current-directory-dir-locals-file)
-    ("C-a"     . crux-move-beginning-of-line))
-
-  (use-package magit
-    :bind (("C-M-g" . magit-status)
-           :map project-prefix-map
-           ("m" . magit-project-status))
-    :config
-    (add-to-list 'project-switch-commands '(magit-project-status "Magit") t))
-
-  (use-package nerd-icons-corfu
-    :commands nerd-icons-corfu-formatter
-    :defines corfu-margin-formatters)
-
-  (use-package corfu
-    :commands global-corfu-mode
-    :custom
-    (corfu-cycle t)
-    (corfu-auto t)
-    (corfu-auto-delay  1)
-    (corfu-auto-prefix 3)
-    (corfu-separator ?_)
-    :hook
-    (after-init . global-corfu-mode)
-    :config
-    (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter))
-
-  (use-package cape)
+    ;; Point can't wander into the "Find file: " prompt text.
+    (minibuffer-prompt-properties '(read-only t cursor-intangible t face minibuffer-prompt)))
 
   (use-package orderless
     :custom
-    (completion-styles '(orderless partial-completion basic))
-    (completion-category-defaults nil)
-    (completion-category-overrides nil))
+    (completion-styles '(orderless basic))
+    (completion-category-defaults nil)       ; also use orderless for Eglot, files, ...
+    (completion-category-overrides '((file (styles partial-completion))))) ; ~/s/h/e -> ~/system/home/emacs
 
-  (use-package yasnippet
-    :commands yas-global-mode
-    :diminish yas-minor-mode
-    :hook
-    (after-init . yas-global-mode))
+  (use-package marginalia
+    :hook (after-init . marginalia-mode))
 
-  (use-package yasnippet-snippets :after yasnippet)
-
-  (use-package exec-path-from-shell
-    :commands exec-path-from-shell-initialize
-    :custom
-    (exec-path-from-shell-arguments nil)
-    :hook
-    (after-init . exec-path-from-shell-initialize))
-
-  (use-package nixpkgs-fmt
-    :custom
-    (nixpkgs-fmt-command "nixfmt"))
-
-  (use-package ghostel
-    :bind (("C-x m" . ghostel)
-           :map ghostel-semi-char-mode-map
-           ("C-s"  . consult-line)
-           ("M-<backspace>" . ghostel-backward-kill-word)
-           ("M-p" . (lambda () (interactive) (ghostel-send-key "p" "ctrl")))
-           ("M-n" . (lambda () (interactive) (ghostel-send-key "n" "ctrl")))
-           :map project-prefix-map
-           ("t" . ghostel-project)
-           ("T" . ghostel-project-list-buffers))
-    :config
-    (defun ghostel-send-C-k-and-kill ()
-      "Send `C-k' to ghostel.
-       Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
-      (interactive)
-      (kill-ring-save (point) (line-end-position))
-      (ghostel-send-key "k" "ctrl"))
-
-    (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t)
-    (add-to-list 'project-switch-commands '(ghostel-project-list-buffers "Ghostel buffers") t)
-    (add-to-list 'ghostel-eval-cmds '("magit-status-setup-buffer" magit-status-setup-buffer)))
-
-  (use-package ghostel-compile
-    :hook (after-init . ghostel-compile-global-mode))
-
-  (use-package ghostel-comint
-    :hook (after-init . ghostel-comint-global-mode))
-
-  (use-package f :demand t)
-
-  (use-package ben
-    :diminish ben-global-mode
+  (use-package consult
     :bind
-    (:map ben-mode-map
-          ("C-c b" . ben-command-map))
-    :hook
-    (after-init . ben-global-mode))
-
-  ;; Pinned in home/emacs/default.nix (Nix fetchFromGitHub + melpaBuild):
-  ;; gptel 092bbc3, Macher fe36224, gptel-agent 326e0ab,
-  ;; gptel-quick 36fe296, and gptel-magit f27c018.
-  (use-package gptel
-    :demand t
-    :commands (gptel gptel-send)
+    (("C-x b"   . consult-buffer)
+     ("M-y"     . consult-yank-pop)
+     ("M-g M-g" . consult-goto-line)
+     ("M-g i"   . consult-imenu)
+     ("M-g r"   . consult-ripgrep))
     :custom
-    (gptel-model 'gpt-5.6-sol)
-    (gptel-openai-oauth-login-method 'device)
-    (gptel-cache t)
-    (gptel-confirm-tool-calls nil)
-    (gptel-include-reasoning 'ignore)
-    (gptel-include-tool-results 'auto)
-    (gptel-log-level nil)
-    (gptel-system-prompt
-     "You are an assistant inside Emacs. Help me understand and improve code that I write.
-  Use active read-only tools when the request needs project evidence.
-  Distinguish project evidence from inference. Cite files and symbols.
-  Explain the relevant control flow before you propose a change.
-  Do not propose code unless I ask for a change.
-  Use gptel-rewrite for one local proposal and Macher for a multi-file proposal.
-  Do not stage, commit, push, or change Git state.
-  Prefer a native Eglot action when it already supplies the requested change.
-  After a proposal, name the native diagnostic, build, or test command that establishes correctness.")
-    :config
-    (setq gptel-backend (gptel-make-openai-oauth "OpenAI-sub"))
-    (setf (alist-get 'assistant gptel-directives) gptel-system-prompt))
-
-  (use-package gptel-rewrite
-    :after gptel
-    :commands gptel-rewrite
-    :custom
-    (gptel-rewrite-default-action nil))
-
-  (use-package gptel-org
-    :after gptel
-    :custom
-    (gptel-org-branching-context t))
-
-  (use-package macher
-    :after gptel
-    :demand t
-    :commands (macher-discuss macher-implement macher-revise)
-    :custom
-    (macher-workspace-functions
-     '(macher-workspace-project macher-workspace-file))
-    :config
-    (macher-install)
-    (macher-enable))
-
-  (use-package gptel-agent
-    :after gptel
-    :demand t)
-
-  (use-package emacs-assistant-context
-    :after gptel
-    :demand t)
-
-  (use-package emacs-assistant-activate
-    :after (gptel macher gptel-agent emacs-assistant-context)
-    :demand t
-    :config
-    (emacs-assistant-activate-install-base))
-
-  (use-package gptel-quick
-    :commands gptel-quick)
-
-  (use-package gptel-magit
-    ;; Fallback: select the Magit diff text and send it with ordinary gptel.
-    :after (gptel magit)
-    :config
-    (require 'markdown-mode)
-    (gptel-magit-install))
+    (consult-narrow-key "<"))
 
   (use-package embark
+    :bind (("C-." . embark-act)
+           :map embark-identifier-map ("?" . gptel-quick)
+           :map embark-region-map ("?" . gptel-quick)))
+
+  (use-package which-key
+    :hook (after-init . which-key-mode))
+
+  (use-package corfu
+    :hook (after-init . global-corfu-mode)
+    :custom
+    (corfu-auto t)                           ; pop up without TAB...
+    (corfu-auto-delay 1)                     ; ...after 1s idle...
+    (corfu-auto-prefix 3)                    ; ...once 3 characters are typed,
+    (corfu-auto-trigger ".")                 ; or right after "." (members in C#/Rust/Go)
+    (corfu-cycle t)
+    (corfu-separator ?_))                    ; typing _ keeps the popup open (snake_case)
+
+  ;;;; Editing
+
+  (use-package expreg
+    :bind (("M-m" . expreg-expand)           ; orig. back-to-indentation, now on C-a
+           ("M-M" . expreg-contract)))
+
+  (use-package puni                          ; kill/delete keep brackets balanced
+    :hook ((prog-mode text-mode conf-mode) . puni-mode))
+
+  (use-package avy
+    :bind ("M-i" . avy-goto-char-2)          ; orig. tab-to-tab-stop
+    :custom (avy-background t))
+
+  (use-package vundo
+    :bind ("C-x u" . vundo))                 ; orig. undo, which stays on C-/
+
+  ;;;; Projects, Git, environment
+
+  (use-package project
+    :bind (:map project-prefix-map
+                ("m" . magit-project-status)
+                ("t" . ghostel-project)
+                ("T" . ghostel-project-list-buffers))
+    :config
+    ;; Choices in C-x p p.  Set here so they exist before magit/ghostel load.
+    (add-to-list 'project-switch-commands '(magit-project-status "Magit") t)
+    (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t))
+
+  (use-package magit
+    :bind ("C-M-g" . magit-status))
+
+  (use-package ben                           ; async direnv: per-buffer flake environment
+    :hook (after-init . ben-global-mode)
+    :bind (:map ben-mode-map ("C-c b" . ben-command-map))
+    :custom (ben-add-to-mode-line-misc-info nil))
+
+  (use-package server                        ; emacsclient opens files in this Emacs
     :demand t
     :config
-    (keymap-set embark-identifier-map "?" #'gptel-quick)
-    (keymap-set embark-region-map "?" #'gptel-quick))
+    (unless (or (daemonp) (server-running-p))
+      (server-start)))
 
-  (defvar-keymap emacs-assistant-command-map
-    :doc "Quiet LLM assistant commands."
-    "c" #'gptel
-    "s" #'gptel-send
-    "r" #'gptel-rewrite
-    "q" #'gptel-quick
-    "d" #'macher-discuss
-    "p" #'macher-implement
-    "m" #'gptel-menu
-    "i" #'gptel-menu
-    "x" #'gptel-abort)
 
-  (keymap-global-set "C-c a" emacs-assistant-command-map)
+  ;;;; Terminal
 
-  (use-package sideline-flymake)
-  (use-package sideline
+  (use-package ghostel
+    :bind (("C-x m" . ghostel)               ; orig. compose-mail
+           :map ghostel-semi-char-mode-map
+           ("C-s" . consult-line))           ; search the scrollback like a buffer
     :custom
-    (sideline-backends-right '(sideline-flymake))
-    :hook
-    (flymake-mode . sideline-mode))
+    ;; Programs inside ghostel (git, claude, codex) edit in this Emacs.
+    (ghostel-environment '("EDITOR=emacsclient" "VISUAL=emacsclient"))
+    :config
+    ;; From the shell: ghostel_cmd magit
+    (add-to-list 'ghostel-eval-cmds '("magit" magit-status-setup-buffer)))
+
+  (use-package ghostel-compile               ; compile/recompile/C-x p c run in a real TTY
+    :hook (after-init . ghostel-compile-global-mode))
+
+  (use-package ghostel-comint                ; full ANSI, OSC 7 and OSC 8 in M-x shell and REPLs
+    :hook (after-init . ghostel-comint-global-mode))
+
+  (defun my/ghostel-report-hidden-finish (buffer status)
+    "Say when a command ends in a ghostel BUFFER that is not on screen."
+    (unless (get-buffer-window buffer 'visible)
+      (ghostel-default-notify (buffer-name buffer)
+                              (format "finished with exit status %s" status))))
+  (add-hook 'ghostel-command-finish-functions #'my/ghostel-report-hidden-finish)
+
+  ;;;; Language servers
+
+  (defun my/eglot-ensure-after-direnv ()
+    "Start Eglot once the language server binary is on `exec-path'.
+  In a direnv project the server comes from the flake, which ben loads
+  asynchronously, so wait for `ben-after-apply-hook'."
+    (if (locate-dominating-file default-directory ".envrc")
+        (add-hook 'ben-after-apply-hook #'eglot-ensure nil t)
+      (eglot-ensure)))
+
+  (defun my/eglot-buffer-setup ()
+    "Set up a buffer when Eglot starts or stops managing it.
+  While managed: inlay hints off (peek with C-c l i), format on save."
+    (if (eglot-managed-p)
+        (progn
+          (eglot-inlay-hints-mode -1)
+          (add-hook 'before-save-hook #'eglot-format-buffer nil t))
+      (remove-hook 'before-save-hook #'eglot-format-buffer t)))
 
   (use-package eglot
-    :custom
-    (eglot-extend-to-xref t)
-    (eglot-ignored-server-capabilities '(:inlayHintProvider))
-    (jsonrpc-event-hook nil)
     :hook
-    (eglot-managed-mode . (lambda ()
-                            (add-hook 'before-save-hook #'eglot-format-buffer nil t)))
+    ((csharp-ts-mode rust-ts-mode go-ts-mode nix-mode) . my/eglot-ensure-after-direnv)
+    (eglot-managed-mode . my/eglot-buffer-setup)
+    :custom
+    (eglot-extend-to-xref t)                 ; files reached by M-. stay attached to the server
+    (eglot-events-buffer-config '(:size 0 :format full)) ; no JSON-RPC log: faster
     :bind
     (:map eglot-mode-map
           ("C-c l a" . eglot-code-actions)
-          ("C-c l b" . flymake-show-buffer-diagnostics)
           ("C-c l r" . eglot-rename)
-          ("C-c l h" . eldoc)
-          ("C-c l g" . xref-find-references)
+          ("C-c l i" . eglot-momentary-inlay-hints)
+          ("C-c l c" . eglot-show-call-hierarchy)
+          ("C-c l t" . eglot-show-type-hierarchy)
+          ("C-c l b" . flymake-show-buffer-diagnostics)
           ("C-c l p" . flymake-show-project-diagnostics)
           ("C-c l w" . eglot-reconnect)))
 
-  (use-package proced
+  (use-package flymake
     :custom
-    (proced-auto-update-flag t)
-    (proced-auto-update-interval 3)
-    (proced-enable-color-flag t)
-    (proced-show-remote-processes t))
+    (flymake-inline-diagnostics '((current-line . eol)))) ; Emacs 32: replaces sideline
 
-  ;; extras
-  (use-package comp-run
-    :ensure nil
+  (use-package eldoc
+    :custom (eldoc-echo-area-use-multiline-p nil)) ; one line in the echo area
+
+  (use-package eldoc-box
+    :bind ("M-h" . eldoc-box-help-at-point)  ; orig. mark-paragraph
     :config
-    (push "tramp-loaddefs.el.gz" native-comp-jit-compilation-deny-list)
-    (push "cl-loaddefs.el.gz" native-comp-jit-compilation-deny-list))
+    (set-face-background 'eldoc-box-border (catppuccin-color 'green)))
 
-  (use-package rust-ts-mode
-    :ensure nil
-    :mode "\\.rs\\'"
-    :hook
-    (rust-ts-mode . eglot-ensure))
+  (add-to-list 'auto-mode-alist '("\\.uxml\\'" . nxml-mode))
+  (add-to-list 'auto-mode-alist '("\\.uss\\'" . css-mode))
 
-  (provide 'init)
+  ;;;; AI
+
+  ;; Inline work: gptel on the ChatGPT subscription.
+  (use-package gptel
+    :bind (("C-c a c" . gptel)                ; chat buffer
+           ("C-c a s" . gptel-send)           ; send the region, or the buffer up to point
+           ("C-c a r" . gptel-rewrite)        ; rewrite the region; review it as a diff
+           ("C-c a m" . gptel-menu)           ; model, prompt and context for the next send
+           ("C-c a x" . gptel-abort))
+    :custom
+    (gptel-model 'gpt-5.6-sol)
+    (gptel-openai-oauth-login-method 'device) ; log in with a code instead of a browser callback
+    (gptel-system-prompt
+     "You are an assistant inside Emacs. Help me understand and improve code that I write.
+  Distinguish project evidence from inference. Cite files and symbols.
+  Explain the relevant control flow before you propose a change.
+  Do not propose code unless I ask for a change.
+  Prefer a native Eglot action when it already supplies the requested change.
+  After a proposal, name the native diagnostic, build, or test command that establishes correctness.")
+    :config
+    (setq gptel-backend (gptel-make-openai-oauth "OpenAI-sub")))
+
+  (use-package gptel-quick                    ; explain the thing at point in a popup
+    :bind ("C-c a q" . gptel-quick))
+
+  (use-package gptel-commit                   ; draft a commit message from the staged diff
+    :config
+    (setq gptel-commit-prompt
+          "Write a Git commit message for the staged diff. Output plain text only, no Markdown.
+  Start the first line with a lowercase prefix for the kind of change: feat:, fix:, np: for a nitpick, or another short category. Then summarize the change in the imperative mood. Keep the whole line within 72 characters.
+  If the diff doesn't show why the change was made, add a blank line and a short body that says why, wrapped at 72 columns."))
+
+  (use-package git-commit                     ; the commit message buffer, from Magit or a shell
+    :defer 1                                  ; load 1s after startup, so `git commit' in ghostel gets it too
+    :bind (:map git-commit-mode-map
+                ("M-g" . gptel-commit)
+                ("M-G" . gptel-commit-rationale))) ; asks why first
+
+  ;; Agents: Claude Code and Codex over ACP, on their own subscriptions.
+  (use-package agent-shell
+    :bind (("C-c a a" . agent-shell)          ; start, or switch to this project's agent
+           ("C-c a t" . agent-shell-toggle)
+           ("C-c a e" . agent-shell-send-dwim) ; the region, or the error at point
+           ("C-c a f" . agent-shell-send-file))
+    :custom
+    ;; Offer only these two in the agent picker.
+    (agent-shell-agent-configs '(agent-shell-anthropic-make-claude-code-config
+                                 agent-shell-openai-make-codex-config))
+    ;; Give each agent this Emacs as an MCP server. The server starts with the
+    ;; first agent session, on a random local port. Eval and send-keys ask first.
+    (agent-shell-mcp-servers
+     '(((name . "emacs")
+        (type . "http")
+        (url . (lambda ()
+                 (require 'emcp)
+                 (emcp-server-url (emcp-start 'full-control))))))))
 
   ;;; init.el ends here
-#+end_src
-
-** LLM assistant user Lisp
-Emacs 32 loads these generated adapters from =user-lisp-directory= before the
-main init file.
-
-#+begin_src emacs-lisp :tangle home/emacs/user-lisp/emacs-assistant-activate.el :mkdirp yes
-  ;;; emacs-assistant-activate.el --- Progressive gptel tool groups -*- lexical-binding: t; -*-
-
-  ;;; Commentary:
-  ;; Activate a small static set of registered gptel tools per conversation.
-  ;; Installed through Emacs 32's `user-lisp-directory'.
-  ;; Native provider tool search should replace this adapter when gptel supports it.
-  ;; Automatic continuation is intentionally disabled: current public gptel tool
-  ;; hooks stop through the error path, which fails the quietness gate in the plan.
-
-  ;;; Code:
-
-  (require 'cl-lib)
-  (require 'gptel)
-  (require 'gptel-agent)
-  (require 'gptel-agent-tools-introspection)
-  (require 'seq)
-  (require 'subr-x)
-
-  (defconst emacs-assistant-activate-groups
-    '((base
-       "activate_tools"
-       "ReadBuffer"
-       "Diagnostics"
-       "read_file_in_workspace"
-       "list_directory_in_workspace"
-       "search_in_workspace"
-       "XrefDefinitions"
-       "XrefReferences")
-      (emacs "introspection" "Eval")
-      (patch
-       "edit_file_in_workspace"
-       "multi_edit_file_in_workspace"
-       "write_file_in_workspace"
-       "move_file_in_workspace"
-       "delete_file_in_workspace")
-      (research "WebSearch" "WebFetch")
-      (delegate "Agent"))
-    "Static allowlist of tool names and categories by group.")
-
-  (defconst emacs-assistant-activate-directives
-    '((emacs . "Inspect the live Emacs runtime, package source, and manuals when that evidence answers the request.\nUse Eval only for a bounded investigation. Propose persistent changes for human review.")
-      (patch . "Create the smallest requested patch. Keep all changes in the Macher workspace until I apply selected hunks.")
-      (delegate . "Use one read-only subagent for a bounded research or review task.\nUse at most two when separate evidence sources or review lenses justify them.\nGive it the project root, exact scope, and required evidence.\nIf a named skill applies, tell the researcher to load that skill before analysis.\nCheck its evidence and integrate only the relevant findings."))
-    "Additional stable directive text for optional tool groups.")
-
-  (defconst emacs-assistant-activate-allowed-agents
-    ["researcher" "introspector"]
-    "Only subagent definitions exposed through the delegate group.")
-
-  (defcustom emacs-assistant-activate-max-research-output 20000
-    "Maximum characters returned by one research tool call."
-    :type 'natnum
-    :group 'gptel)
-
-  (defun emacs-assistant-activate-lifecycle-hooks-p ()
-    "Return non-nil when this gptel has both public tool lifecycle hooks."
-    (and (boundp 'gptel-pre-tool-call-functions)
-         (boundp 'gptel-post-tool-call-functions)))
-
-  (defun emacs-assistant-activate--tool-list (name)
-    "Resolve registered tool or category NAME to a list of tool specs."
-    (let ((value (condition-case nil
-                     (gptel-get-tool name)
-                   (error nil))))
-      (cond ((gptel-tool-p value) (list value))
-            ((and value (listp value) (seq-every-p #'gptel-tool-p value)) value)
-            (t (user-error "Required gptel tool or category is missing: %s" name)))))
-
-  (defun emacs-assistant-activate--bound-research-result (callback result)
-    "Call CALLBACK with bounded research RESULT."
-    (let* ((limit (max 32 emacs-assistant-activate-max-research-output))
-           (suffix "\n[output truncated]"))
-      (funcall callback
-               (if (and (stringp result) (> (length result) limit))
-                   (concat (substring result 0 (- limit (length suffix))) suffix)
-                 result))))
-
-  (defun emacs-assistant-activate--bound-search-result (callback count result)
-    "Call CALLBACK with at most COUNT bounded search results from RESULT."
-    (emacs-assistant-activate--bound-research-result
-     callback
-     (if (stringp result)
-         (string-join
-          (seq-take (split-string result "\n\n----\n" t) count)
-          "\n\n----\n")
-       result)))
-
-  (defun emacs-assistant-activate--bound-research-tool (tool)
-    "Return a copy of async research TOOL with bounded output."
-    (let ((copy (copy-sequence tool))
-          (function (gptel-tool-function tool)))
-      (setf (gptel-tool-function copy)
-            (if (equal (gptel-tool-name tool) "WebSearch")
-                (lambda (callback query &optional count)
-                  (let ((count (min 5 (max 1 (or count 5)))))
-                    (funcall function
-                             (apply-partially
-                              #'emacs-assistant-activate--bound-search-result
-                              callback count)
-                             query count)))
-              (lambda (callback &rest args)
-                (apply function
-                       (apply-partially
-                        #'emacs-assistant-activate--bound-research-result callback)
-                       args))))
-      copy))
-
-  (defun emacs-assistant-activate--resolve (group)
-    "Resolve every registered tool declared for GROUP."
-    (let ((names (cdr (assq group emacs-assistant-activate-groups))))
-      (unless names
-        (user-error "Unknown tool group: %s" group))
-      (let ((tools (apply #'append
-                          (mapcar #'emacs-assistant-activate--tool-list names))))
-        (if (eq group 'research)
-            (mapcar #'emacs-assistant-activate--bound-research-tool tools)
-          tools))))
-
-  (defun emacs-assistant-activate--merge (&rest tool-lists)
-    "Merge TOOL-LISTS in order, removing duplicate tool names."
-    (let ((seen (make-hash-table :test #'equal))
-          result)
-      (dolist (tool (apply #'append tool-lists))
-        (unless (gethash (gptel-tool-name tool) seen)
-          (puthash (gptel-tool-name tool) t seen)
-          (push tool result)))
-      (nreverse result)))
-
-  (defun emacs-assistant-activate--append-directive (group)
-    "Append GROUP's directive once in the current buffer."
-    (when-let* ((directive (alist-get group emacs-assistant-activate-directives)))
-      (unless (stringp gptel-system-prompt)
-        (user-error "Tool activation requires a string gptel system prompt"))
-      (unless (string-match-p (regexp-quote directive) gptel-system-prompt)
-        (setq-local gptel-system-prompt
-                    (concat gptel-system-prompt "\n\n" directive)))))
-
-  (defun emacs-assistant-activate--restrict-agents ()
-    "Refresh gptel-agent and restrict the Agent argument enum."
-    (gptel-agent-update)
-    (let* ((tool (gptel-get-tool "Agent"))
-           (argument (and (gptel-tool-p tool) (car (gptel-tool-args tool))))
-           (discovered (and argument (plist-get argument :enum))))
-      (unless (seq-every-p (lambda (name) (seq-contains-p discovered name #'equal))
-                           emacs-assistant-activate-allowed-agents)
-        (when argument
-          (setf (plist-get argument :enum) []))
-        (user-error "Delegate group unavailable: required read-only agents are missing"))
-      (setf (plist-get argument :enum)
-            (copy-sequence emacs-assistant-activate-allowed-agents))
-      (unless (equal (plist-get argument :enum)
-                     emacs-assistant-activate-allowed-agents)
-        (user-error "Delegate group unavailable: agent allowlist check failed"))))
-
-  (defun emacs-assistant-activate-tools (group)
-    "Activate declared tool GROUP for the current conversation buffer."
-    (let ((requested group)
-          (group (if (symbolp group) group (intern-soft group))))
-      (unless (assq group emacs-assistant-activate-groups)
-        (user-error "Unknown tool group: %s" requested))
-      (when (eq group 'delegate)
-        (emacs-assistant-activate--restrict-agents))
-      (let ((tools (emacs-assistant-activate--resolve group)))
-        (emacs-assistant-activate--append-directive group)
-        (setq-local gptel-tools
-                    (emacs-assistant-activate--merge gptel-tools tools))
-        (format "Activated %s for the next explicit send: %s. %s"
-                group (mapconcat #'gptel-tool-name tools ", ")
-                (if (emacs-assistant-activate-lifecycle-hooks-p)
-                    "Automatic handoff is disabled because gptel's public stop hook currently reports a request error."
-                  "Automatic handoff is unavailable because this gptel has no public tool lifecycle hooks.")))))
-
-  (defvar emacs-assistant-activate-tool
-    (gptel-make-tool
-     :name "activate_tools"
-     :function #'emacs-assistant-activate-tools
-     :description "Activate one declared optional tool group for this conversation. The result states whether another explicit send is required."
-     :args '((:name "group"
-              :type string
-              :enum ["base" "emacs" "patch" "research" "delegate"]
-              :description "Static tool group to activate."))
-     :category "emacs-assistant"
-     :confirm nil
-     :include t))
-
-  (defun emacs-assistant-activate-install-base ()
-    "Install the stable base tools as the default gptel tool set."
-    (setq-default gptel-tools
-                  (emacs-assistant-activate--resolve 'base))
-    (add-hook 'gptel-mode-hook #'emacs-assistant-activate-use-base))
-
-  (defun emacs-assistant-activate-use-base ()
-    "Give a new gptel conversation its own copy of the base tool set."
-    (unless (local-variable-p 'gptel-tools)
-      (setq-local gptel-tools (copy-sequence (default-value 'gptel-tools)))))
-
-  (provide 'emacs-assistant-activate)
-  ;;; emacs-assistant-activate.el ends here
-#+end_src
-
-#+begin_src emacs-lisp :tangle home/emacs/user-lisp/emacs-assistant-context.el :mkdirp yes
-  ;;; emacs-assistant-context.el --- Bounded live-buffer and Xref tools -*- lexical-binding: t; -*-
-
-  ;;; Commentary:
-  ;; Read-only gptel tools for live buffer text and semantic Xref results.
-  ;; Installed through Emacs 32's `user-lisp-directory'.
-
-  ;;; Code:
-
-  (require 'gptel)
-  (require 'seq)
-  (require 'subr-x)
-  (require 'xref)
-
-  (defgroup emacs-assistant-context nil
-    "Read-only context tools for gptel."
-    :group 'gptel)
-
-  (defcustom emacs-assistant-context-max-output 8000
-    "Maximum number of characters returned by one context tool call."
-    :type 'natnum)
-
-  (defcustom emacs-assistant-context-max-xrefs 50
-    "Maximum number of Xref results returned by one tool call."
-    :type 'natnum)
-
-  (defun emacs-assistant-context--buffer (name)
-    "Return the live buffer named NAME or signal a clear error."
-    (or (get-buffer name)
-        (user-error "No live buffer named %S" name)))
-
-  (defun emacs-assistant-context--character-bounds (start end)
-    "Return validated character bounds from START and END."
-    (let ((start (or start (point-min)))
-          (end (or end (point-max))))
-      (unless (and (integerp start) (integerp end)
-                   (<= (point-min) start end (point-max)))
-        (user-error "Character range must satisfy %d <= START <= END <= %d"
-                    (point-min) (point-max)))
-      (cons start end)))
-
-  (defun emacs-assistant-context--line-bounds (start end)
-    "Return character bounds for one-based inclusive lines START through END."
-    (let* ((last-line (line-number-at-pos (point-max) t))
-           (start (or start 1))
-           (end (or end last-line)))
-      (unless (and (integerp start) (integerp end)
-                   (<= 1 start end last-line))
-        (user-error "Line range must satisfy 1 <= START <= END <= %d" last-line))
-      (save-excursion
-        (goto-char (point-min))
-        (forward-line (1- start))
-        (let ((from (point)))
-          (goto-char (point-min))
-          (forward-line end)
-          (cons from (point))))))
-
-  (defun emacs-assistant-context-read-buffer (buffer &optional start end unit)
-    "Read bounded live text from BUFFER.
-
-  START and END are character positions when UNIT is \"character\" (the
-  default), with END exclusive.  When UNIT is \"line\", they are one-based,
-  inclusive line numbers."
-    (with-current-buffer (emacs-assistant-context--buffer buffer)
-      (save-restriction
-        (widen)
-        (let* ((unit (or unit "character"))
-               (range-start (or start (if (equal unit "line") 1 (point-min))))
-               (range-end (or end (if (equal unit "line")
-                                      (line-number-at-pos (point-max) t)
-                                    (point-max))))
-               (bounds (pcase unit
-                         ("character"
-                          (emacs-assistant-context--character-bounds start end))
-                         ("line"
-                          (emacs-assistant-context--line-bounds start end))
-                         (_ (user-error "UNIT must be \"character\" or \"line\""))))
-               (text (buffer-substring-no-properties (car bounds) (cdr bounds)))
-               (header (format "Buffer: %s\n%s range: %d..%d\n\n"
-                               (buffer-name) unit range-start range-end)))
-          (when (> (+ (length header) (length text))
-                   emacs-assistant-context-max-output)
-            (user-error "Requested range is too large; maximum output is %d characters"
-                        emacs-assistant-context-max-output))
-          (concat header text)))))
-
-  (defun emacs-assistant-context--bound-output (text)
-    "Return TEXT capped at `emacs-assistant-context-max-output'."
-    (if (<= (length text) emacs-assistant-context-max-output)
-        text
-      (concat (substring text 0 (max 0 (- emacs-assistant-context-max-output 20)))
-              "\n[output truncated]")))
-
-  (defun emacs-assistant-context--goto-identifier (identifier)
-    "Place point at an exact occurrence of IDENTIFIER in the target buffer."
-    (goto-char (point-min))
-    (unless (or (re-search-forward
-                 (concat "\\_<" (regexp-quote identifier) "\\_>") nil t)
-                (progn (goto-char (point-min))
-                       (search-forward identifier nil t)))
-      (user-error "Identifier %S is not present in buffer %s"
-                  identifier (buffer-name)))
-    (goto-char (match-beginning 0)))
-
-  (defun emacs-assistant-context--xref (kind buffer identifier &optional limit)
-    "Return KIND Xrefs for IDENTIFIER using BUFFER's active backend."
-    (when (string-empty-p identifier)
-      (user-error "IDENTIFIER must not be empty"))
-    (let ((limit (or limit 20)))
-      (unless (and (integerp limit) (<= 1 limit emacs-assistant-context-max-xrefs))
-        (user-error "LIMIT must be between 1 and %d"
-                    emacs-assistant-context-max-xrefs))
-      (save-window-excursion
-        (with-current-buffer (emacs-assistant-context--buffer buffer)
-          (save-excursion
-            (save-restriction
-              (widen)
-              (if-let* ((backend (xref-find-backend)))
-                  (progn
-                    (emacs-assistant-context--goto-identifier identifier)
-                    (let* ((items
-                            (pcase kind
-                              ('definitions
-                               (xref-backend-definitions backend identifier))
-                              ('references
-                               (xref-backend-references backend identifier))))
-                           (total (length items))
-                           (lines
-                            (mapcar
-                             (lambda (item)
-                               (let ((location (xref-item-location item)))
-                                 (format "%s:%s: %s [identifier: %s]"
-                                         (xref-location-group location)
-                                         (or (xref-location-line location) "?")
-                                         (string-replace
-                                          "\n" " "
-                                          (substring-no-properties
-                                           (xref-item-summary item)))
-                                         identifier)))
-                             (seq-take items limit))))
-                      (emacs-assistant-context--bound-output
-                       (format "Backend: %s\nIdentifier: %s\nReturned: %d of %d\n\n%s"
-                               backend identifier (length lines) total
-                               (if lines (string-join lines "\n") "No results.")))))
-                (format "No semantic Xref backend is active for buffer %s."
-                        (buffer-name)))))))))
-
-  (defun emacs-assistant-context-xref-definitions (buffer identifier &optional limit)
-    "Return bounded semantic definitions for IDENTIFIER in BUFFER."
-    (emacs-assistant-context--xref 'definitions buffer identifier limit))
-
-  (defun emacs-assistant-context-xref-references (buffer identifier &optional limit)
-    "Return bounded semantic references for IDENTIFIER in BUFFER."
-    (emacs-assistant-context--xref 'references buffer identifier limit))
-
-  (defvar emacs-assistant-context-read-buffer-tool
-    (gptel-make-tool
-     :name "ReadBuffer"
-     :function #'emacs-assistant-context-read-buffer
-     :description "Read bounded plain text, including unsaved edits, from a live Emacs buffer. This result contains no Flymake annotations."
-     :args '((:name "buffer" :type string :description "Exact live buffer name.")
-             (:name "start" :type integer :optional t :description "Start character position or one-based line number.")
-             (:name "end" :type integer :optional t :description "Exclusive character end or inclusive line end.")
-             (:name "unit" :type string :enum ["character" "line"] :optional t :description "Range unit; defaults to character."))
-     :category "emacs-assistant"
-     :confirm nil
-     :include t))
-
-  (defvar emacs-assistant-context-xref-definitions-tool
-    (gptel-make-tool
-     :name "XrefDefinitions"
-     :function #'emacs-assistant-context-xref-definitions
-     :description "Ask the active semantic Xref backend in a live source buffer for bounded definitions."
-     :args '((:name "buffer" :type string :description "Exact live source buffer name.")
-             (:name "identifier" :type string :description "Identifier to resolve semantically.")
-             (:name "limit" :type integer :optional t :description "Maximum results; defaults to 20 and cannot exceed 50."))
-     :category "emacs-assistant"
-     :confirm nil
-     :include t))
-
-  (defvar emacs-assistant-context-xref-references-tool
-    (gptel-make-tool
-     :name "XrefReferences"
-     :function #'emacs-assistant-context-xref-references
-     :description "Ask the active semantic Xref backend in a live source buffer for bounded references."
-     :args '((:name "buffer" :type string :description "Exact live source buffer name.")
-             (:name "identifier" :type string :description "Identifier to resolve semantically.")
-             (:name "limit" :type integer :optional t :description "Maximum results; defaults to 20 and cannot exceed 50."))
-     :category "emacs-assistant"
-     :confirm nil
-     :include t))
-
-  (provide 'emacs-assistant-context)
-  ;;; emacs-assistant-context.el ends here
 #+end_src
 
 * Machines

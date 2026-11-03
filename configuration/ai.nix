@@ -14,9 +14,11 @@
     with llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
     [
       claude-code
+      claude-agent-acp # runs claude code in emacs's agent-shell
       pi
       agent-browser
       codex
+      codex-acp # runs codex in emacs's agent-shell
       codegraph
       chatgpt
       claude-desktop
