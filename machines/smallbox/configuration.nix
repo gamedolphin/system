@@ -26,6 +26,7 @@
     (mkSshKeyPair "smallbox" "id_ed25519")
     // (mkSshKeyPair "wavefunk" "wavefunk")
     // (mkSshKeyPair "wavefunk_dev" "wavefunk_dev")
+    // (mkSshKeyPair "pq" "id_mldsa44_ed25519")
     // {
       wg_private_key = {
         # wireguard private key
@@ -52,7 +53,9 @@
       Host homelab
         HostName ${config.sops.placeholder.homelab_domain}
         User root
-        IdentityFile ${config.sops.secrets."ssh/smallbox/private".path}
+        IdentityFile ${config.sops.secrets."ssh/pq/private".path}
+        KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
+        HostKeyAlgorithms ssh-mldsa44-ed25519
     '';
   };
 

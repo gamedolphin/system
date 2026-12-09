@@ -22,9 +22,22 @@
     };
   };
 
+  services.openssh.hostKeys = [
+    {
+      type = "mldsa44-ed25519";
+      path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+    }
+  ];
+
   services.openssh.settings = {
     PasswordAuthentication = false;
     KbdInteractiveAuthentication = false; # Disables challenge-response
     PermitRootLogin = "prohibit-password"; # Allow root only via key
+    KexAlgorithms = [
+      "mlkem768x25519-sha256"
+      "sntrup761x25519-sha512"
+    ];
+    HostKeyAlgorithms = "ssh-mldsa44-ed25519";
+    PubkeyAcceptedAlgorithms = "ssh-mldsa44-ed25519";
   };
 }
