@@ -45,6 +45,7 @@
         mode = "600";
         path = "/home/${user.username}/.ssh/wg_wavefunk_private_key";
       };
+      wg_wavefunk_preshared_key = { };
     };
 
   sops.templates."ssh-hosts" = {

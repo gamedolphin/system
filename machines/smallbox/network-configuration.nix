@@ -62,6 +62,7 @@ in
     peers = [
       {
         publicKey = "a2wrqGLi/aw3mODD0Yal3V2ha6c6isN6HfDI1RLF83M=";
+        presharedKeyFile = config.sops.secrets.wg_wavefunk_preshared_key.path;
         endpoint = "vpn.wavefunk.io:51820";
         allowedIPs = [ "10.0.1.0/24" ];
         persistentKeepalive = 25;
