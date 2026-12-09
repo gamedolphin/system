@@ -68,7 +68,6 @@ To update the homelab machine
 Other files in this repo are :-
 - ~flake.lock~ so as to keep my versions intact. More on that later.
 - ~assets/*~ contains images like the wallpaper that cannot be part of this.
-- ~secrets/secrets.yaml~ contains encrypted keys and is edited using ~sops~.
 
 Everything else in this repository is generated. They ideally shouldn't be edited directly.
 There's also a github action that generates and commits these files if they do differ.
@@ -395,9 +394,17 @@ To update the computer, I just need to update the ~flake.lock~ file to have refe
 #+end_src
 
 **** Editing secrets
-The age key needs to exist. Then I can edit the secrets using :-
+Secrets are in a separate ~sops~ file per machine:
+- =smallbox.yaml= at =~/.config/sops/smallbox.yaml=, encrypted to the admin key.
+- =homelab.yaml= at =/var/lib/sops-nix/homelab.yaml= on the homelab, encrypted to the homelab key and the admin key.
+
+The admin key is in =~/.config/sops/age/keys.txt=.
+
+I edit them like this, and copy the homelab file over before deploying :-
 #+begin_src bash
-  sops edit secrets/secrets.yaml
+  sops --config .sops.yaml edit ~/.config/sops/smallbox.yaml
+  sops --config .sops.yaml edit ~/.config/sops/homelab.yaml
+  scp ~/.config/sops/homelab.yaml homelab:/var/lib/sops-nix/homelab.yaml
 #+end_src
 
 * Hardware
@@ -815,23 +822,29 @@ We use [[https://github.com/Mic92/sops-nix][sops]] to manage secrets on this mac
 #+begin_src nix :tangle configuration/sops.nix :noweb tangle :mkdirp yes
   { user, ... }:
   {
-    sops.defaultSopsFile = ../secrets/secrets.yaml;
+    sops.defaultSopsFile = "/home/${user.username}/.config/sops/smallbox.yaml";
+    sops.validateSopsFiles = false;
     sops.defaultSopsFormat = "yaml";
     sops.age.keyFile = "/home/${user.username}/.config/sops/age/keys.txt";
   }
 #+end_src
 
 Sops requires a public ~.sops.yaml~ that dictates how the secrets are encrypted.
-This contains the public key and path to the secrets file.
+This contains the public keys and which secrets file each one encrypts.
+The secrets files themselves are not in this repo.
 
 #+begin_src yaml :tangle .sops.yaml :mkdirp yes
 keys:
-  - &primary age1yq35g6mmlem0rhr47u6ewh8dctlwp9hj0s0ac60e4hrw9hjzlqms6crf7n
+  - &admin age1pq1tvnykf0kwr8nsyhyesc5cafaxrt35sn8dq3z0042rj3cxhzuu8g6eqxycw0955dczqym4dqnu95fnfwkthjxfjr49w4vmf5ucjuvpgtsepewscxgy3gumgg3wlms8a6mxsh7jyragmxwz4rpdzkpsf6jxt6hpsxu3f9c8w5v3ttp25vrkflsdwsms4m7m9c7f9jeljazjvf65m2m6flfk9tzxec8ffjqzhuugxa9twhy23trrncjs7kzkfy5s30hlz33z8zyc5e9m86ywf4vptzeqgxmaxjqap39qs2ket2jwdgq3pcm874fjn7xpyzm3q5mqahyjut0pad3pnnmzwmjqyj9rrn9asxv5zysj9ngddafya0zz8j2t09qjjjmxs7gae0z8s645r59j6fq9jqh7jmj3l5pcr3l0v53uphx6zdze59r5nrmtfh3xh94ymxk79f7a4c9pn23e53ers2wsg2gtsece86j432h5naydw9n7c8pnwdstmjmrkec8kuefslua9mpw6thdtzu4y7hzhapt8n283da2vjas9qnsa7u3fegczae4ju9k4xye8usur0tfavmvh99hs9jx09xj5u3jncvp4k4e2crwxuzf7rc32np73zeypkyk4vwdz6heas9s2mmwqetsqdq2krfvuleu6qxu6are9c9pdz8v36wf38rc7ex4eenpm33w8jeddw24w64v5dqmh6u45wuhehugnascwyxxwv2tkfuel3f2fwnyge0dgqxvyppkvtrgdfptjlh4j30tzyn7cvtd5dqerusp92mk6r0wg043d6r3yjrxqyuwm8mwcd6kp0xr9qwqjcp4r2srnvaq584wytu76v87a4xlytnwc3pgn0f3xh8jdpj7qjs7258xgr38fyhqej742twxl6py8em8w4k4yxwc0x46rz8edtsmzeu8xsnepezq4fc3wxgjgxzwjh447rwx2cavqylwk35n872l96kq5ah3wrlf9ysnrz4cdqyf2h3c32tcxzm40qs4v3fcxp29essvx6avrasgcqf7jrwpduclk350xs8jr7624xz0ctmw5zuls92grw7c6h0ppg69390mppjrs7qd5ml9t5hwvnwjvjmnxap4j5yz03d9zqw5kq2unyartx2rw2scxcrq08t6pkrlas4wx3ugs25sephh3yvc2pqvfjrruvekdl6km7hsjg5cgxltu98u53rs6hrf85x5e84r976zwq0mzjf74c9wdfszjxmnpzu87jlepxpaxku8jcuqx4hxz3pnuxdka6c04cpknvqcxdvuze4u2qprs5fcj698xn2yh8dasxlqz55ckpukn3j94z5c5r9yj02fxpksgfnrt8nqmdfzvzyuexs77y3yperlnaqk7rtejx0e2e6xsuws4k8jhs30j7nw8uvc77rz2cp64tgzac6j3uhqdmz0w3t4w3uuy2v9rghctrq09ulkah9ww4fz0nprxutcw3tgqqju39ynq79ey9sv0zfysm24dt9vgklauywtraq6mvnymjc50lxx37jn0qc9w3fpfem0j4fe99fp3ecjd4pdcm84ap52kx9z3gvzwnk70rlatajjxhcds932jnp00zaz7gej5jq2lt3njeh43fzx5p2ejtnycy2yee8f7unpqm2pyumakzpvudmz90mrrx9qthg3d8gtf7xlzrcv9jt9p0u9q3a2gn9peww42mk6aufqu5qhdr9u260h09sqs6s7p4ydxvr2hl3cz7vy92h0jcskrh2w2ex2tjxtxha6rytaq63u0c6sdahxfrpc6gp5dp363s3mqnjr6sfgz5kmsse86yd8caul424s3s2medguplkc2ylrn89zerrjctnz5x7svfcz2f4sk54feq234p6zz39t0x0hp7acklwdhsas2jas30pcm7f9ftrdg76auhz
 creation_rules:
-  - path_regex: secrets/secrets.yaml$
+  - path_regex: smallbox\.yaml$
     key_groups:
       - age:
-        - *primary
+        - *admin
+  - path_regex: homelab\.yaml$
+    key_groups:
+      - age:
+        - *admin
 #+end_src
 
 ** AI + LLMs
@@ -2530,8 +2543,10 @@ Helper to reduce boilerplate for SSH key pairs managed by sops. Each call to ~mk
 
   {
     sops = {
-      defaultSopsFile = ../../secrets/secrets.yaml;
-      age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+      defaultSopsFile = "/var/lib/sops-nix/homelab.yaml";
+      validateSopsFiles = false;
+      age.keyFile = "/var/lib/sops-nix/key.txt";
+      age.sshKeyPaths = [ ];
     };
 
     sops.secrets.wg_homelab_key = {
@@ -2840,7 +2855,8 @@ nixos-rebuild switch --flake .#smallbox
 nix run github:serokell/deploy-rs -- .#homelab
 
 # Edit encrypted secrets
-sops secrets/secrets.yaml
+sops --config .sops.yaml edit ~/.config/sops/smallbox.yaml
+sops --config .sops.yaml edit ~/.config/sops/homelab.yaml
 
 # Update flake inputs
 nix flake update
@@ -2869,7 +2885,7 @@ Key inputs: nixpkgs-unstable, home-manager, emacs-overlay, sops-nix, catppuccin,
 
 ### Secrets
 
-Managed with sops-nix using age encryption. Key defined in `.sops.yaml`. Edit with `sops secrets/secrets.yaml`.
+Managed with sops-nix. The sops files are not in this repo: `~/.config/sops/smallbox.yaml` on smallbox and `/var/lib/sops-nix/homelab.yaml` on homelab. Recipients are defined in `.sops.yaml`. Never commit a secrets file to this repo.
 
 ### CI
 

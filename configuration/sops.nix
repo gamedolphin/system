@@ -3,7 +3,8 @@
 # Any changes made here will be overwritten.
 { user, ... }:
 {
-  sops.defaultSopsFile = ../secrets/secrets.yaml;
+  sops.defaultSopsFile = "/home/${user.username}/.config/sops/smallbox.yaml";
+  sops.validateSopsFiles = false;
   sops.defaultSopsFormat = "yaml";
   sops.age.keyFile = "/home/${user.username}/.config/sops/age/keys.txt";
 }

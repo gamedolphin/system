@@ -5,8 +5,10 @@
 
 {
   sops = {
-    defaultSopsFile = ../../secrets/secrets.yaml;
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    defaultSopsFile = "/var/lib/sops-nix/homelab.yaml";
+    validateSopsFiles = false;
+    age.keyFile = "/var/lib/sops-nix/key.txt";
+    age.sshKeyPaths = [ ];
   };
 
   sops.secrets.wg_homelab_key = {
