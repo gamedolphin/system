@@ -81,11 +81,6 @@
     nix-ld.enable = true; # helps with linking troubles with dynamic libraries
     appimage.enable = true; # allow appimage installations
     dconf.enable = true; # to save user settings
-    gnupg.agent = {
-      # pgp client
-      enable = true;
-      enableSSHSupport = true;
-    };
     firefox.enable = true; # browser
     wireshark.enable = true; # vpn
   };
