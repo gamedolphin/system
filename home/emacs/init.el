@@ -195,7 +195,10 @@
   (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t))
 
 (use-package magit
-  :bind ("C-M-g" . magit-status))
+  :bind ("C-M-g" . magit-status)
+  :config
+  (require 'magit-flow)
+  (define-key magit-status-mode-map (kbd "%") #'magit-flow))
 
 (use-package ben                           ; async direnv: per-buffer flake environment
   :hook (after-init . ben-global-mode)
@@ -274,7 +277,11 @@ While managed: inlay hints off (peek with C-c l i), format on save."
 
 (use-package flymake
   :custom
-  (flymake-inline-diagnostics '((current-line . eol)))) ; Emacs 32: replaces sideline
+  (flymake-inline-diagnostics '((current-line . eol))) ; Emacs 32: replaces sideline
+  :config
+  (set-face-foreground 'flymake-inline-annotation-face (catppuccin-color 'overlay1))
+  (set-face-foreground 'flymake-error-inline "#b988a2")
+  (set-face-foreground 'flymake-warning-inline "#bcb3a6"))
 
 (use-package eldoc
   :custom (eldoc-echo-area-use-multiline-p nil)) ; one line in the echo area

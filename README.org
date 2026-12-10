@@ -1556,6 +1556,20 @@ Comments describe the emacs package and what it does.
       extraPackages =
         epkgs:
         let
+          magitFlowPinned = epkgs.melpaBuild {
+            pname = "magit-flow";
+            version = "0.1.0";
+            src = pkgs.fetchFromGitHub {
+              owner = "wavefunk";
+              repo = "magit-flow";
+              rev = "468388baa1a0620da85aff833902826ba5d48f95";
+              hash = "sha256-PkuDK4630sWtLqjDdBvPogIZ2KPTzdzMU8OLrrnj0JA=";
+            };
+            packageRequires = [
+              epkgs.magit
+              epkgs.transient
+            ];
+          };
           gptelQuickPinned = epkgs.melpaBuild {
             pname = "gptel-quick";
             version = "20260607.0";
@@ -1586,6 +1600,7 @@ Comments describe the emacs package and what it does.
           epkgs.vertico # minibuffer completion
           epkgs.marginalia # annotations for completions
           epkgs.magit # git porcelain
+          magitFlowPinned # Gitflow commands for Magit
           epkgs.markdown-mode # markdown files, gptel chat, eglot docs
           epkgs.corfu # completion
           epkgs.orderless # search paradigm
@@ -1911,7 +1926,10 @@ Now starts the main emacs configuration.
     (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t))
 
   (use-package magit
-    :bind ("C-M-g" . magit-status))
+    :bind ("C-M-g" . magit-status)
+    :config
+    (require 'magit-flow)
+    (define-key magit-status-mode-map (kbd "%") #'magit-flow))
 
   (use-package ben                           ; async direnv: per-buffer flake environment
     :hook (after-init . ben-global-mode)
@@ -1990,7 +2008,11 @@ Now starts the main emacs configuration.
 
   (use-package flymake
     :custom
-    (flymake-inline-diagnostics '((current-line . eol)))) ; Emacs 32: replaces sideline
+    (flymake-inline-diagnostics '((current-line . eol))) ; Emacs 32: replaces sideline
+    :config
+    (set-face-foreground 'flymake-inline-annotation-face (catppuccin-color 'overlay1))
+    (set-face-foreground 'flymake-error-inline "#b988a2")
+    (set-face-foreground 'flymake-warning-inline "#bcb3a6"))
 
   (use-package eldoc
     :custom (eldoc-echo-area-use-multiline-p nil)) ; one line in the echo area

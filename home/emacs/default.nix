@@ -10,6 +10,20 @@
     extraPackages =
       epkgs:
       let
+        magitFlowPinned = epkgs.melpaBuild {
+          pname = "magit-flow";
+          version = "0.1.0";
+          src = pkgs.fetchFromGitHub {
+            owner = "wavefunk";
+            repo = "magit-flow";
+            rev = "468388baa1a0620da85aff833902826ba5d48f95";
+            hash = "sha256-PkuDK4630sWtLqjDdBvPogIZ2KPTzdzMU8OLrrnj0JA=";
+          };
+          packageRequires = [
+            epkgs.magit
+            epkgs.transient
+          ];
+        };
         gptelQuickPinned = epkgs.melpaBuild {
           pname = "gptel-quick";
           version = "20260607.0";
@@ -40,6 +54,7 @@
         epkgs.vertico # minibuffer completion
         epkgs.marginalia # annotations for completions
         epkgs.magit # git porcelain
+        magitFlowPinned # Gitflow commands for Magit
         epkgs.markdown-mode # markdown files, gptel chat, eglot docs
         epkgs.corfu # completion
         epkgs.orderless # search paradigm
