@@ -59,9 +59,9 @@ in
     package = pkgs.caddy.withPlugins {
       plugins = [
         "github.com/mholt/caddy-ratelimit@v0.1.0"
-        "github.com/caddy-dns/cloudflare@v0.2.2"
+        "github.com/caddy-dns/cloudflare@v0.2.4"
       ];
-      hash = "sha256-SdgeHilPgV9dNDnjuz8ULQ1CexbyToSbZONvJkrzUWg=";
+      hash = "sha256-oXc0r+4cmcNk8UooFUFKWMttadMf1ANv+lkYYj493pw=";
     };
 
     environmentFile = "${config.sops.templates."caddy.env".path}";
