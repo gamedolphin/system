@@ -2449,10 +2449,23 @@ Helper to reduce boilerplate for SSH key pairs managed by sops. Each call to ~mk
     content = ''
       Host homelab
         HostName ${config.sops.placeholder.homelab_domain}
+        HostKeyAlias homelab
         User root
         IdentityFile ${config.sops.secrets."ssh/pq/private".path}
+        IdentitiesOnly yes
         KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
         HostKeyAlgorithms ssh-mldsa44-ed25519
+    '';
+  };
+
+  programs.ssh = {
+    knownHosts.homelab = {
+      hostNames = [ "homelab" ];
+      publicKey = "ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVALtLfRr3+tn4f2ipQ9oMz+SfntQ02cDjSGjabotu0wZPfwtsB9CoX3OXaXROXwLTKfugv3Sl0h72Uk8IAYgPXN/9vCuReZ2zq1f7Zm3ML1nhUdQ+Vodm98UI7Kf4eGm5rAa3agGAQqQb6aS27SZCjSeZfcLhN5fBYpWJM22oarirWG9+EWazJD1h1NKISDYRTHN+dIDSL6njfXT4p0hgJLXi9/IwZCu6wIL8IDhu/9o3jzik/KiXpuUeMLgz8ofaldFryjven6/I2W0khdjuNhXA9MZtr+t4ynoZmjckp2VG0CdkbO/tlQ1Oe4IVROXZFCI9oEnFgC1x7+2Pagc6LBCcySlUrPK1zBDuge7YS6Q+KifRdoD3MOXjtXuarPgE3ty1uYC8jzT9ITVnYDbnI2rHe/YlguAm8zW81MCT8k/eI+6JHi6547EnK9l2sYxeBUuNMOQpWlHuqhQTNN8T0mOARWuUDuq8Nd5VDhz1hpB0hjHFAVGziV4UIfg2WIGIvDZbVMJeY+Qi7vDbpQmOCAKJRQ2yz/5sN9teP7UH9yTU6NuBs50fBAaSwWFBoGFzQn0SZ6EkItL0MWn9xEsy+dR5n7ZW8zAck3ji+OLbnNhzypPVqCKOIDAheZMBYL90Zd0jaKlIPlBRMnlhuxLSreNbHyQGdq7menmGNNuKfAmMETfYCdVon71VwF6GLZ0nY+BJ3Q6lOOugTjIn2NgR5ZJGCMec3VrjvEFPk+l05gm69pervee7e2uIytH9l/8+LtUkXtlmfIPxFeT/KyX3aqIXVYitGMnZbmj11mltxSPDHNHfeD6g/gkPL4sxj9FscqIfKcV4Y+xY1DM3ifnV2SX2yCxLiiyO9MWbQOBvK3Bsp+ti5/2opdlEazA9BD20PJdApQSa/EpyL2WXK0JnUHDprt/IchRgbPYjfQ9yJz5uzcTunYkBu4mtRADcx/4EBWMMfDZoQtBvZLQyuCFdw2GGCAMfot80DxfO+P39u6ftdNCh7j0Z6y4OO6MTP1enEqJpl22ho/MWHy1705rNCMC/eiZDAxdlbbcKbgq55CcWVDxErrUkfK0FmU2qMQSZnVZScR72av1zQhpDYGusIxiN6yv7595Ii4CsHHwvu91fDmzHra3xiawhHXKmbP0CJ+vt689dROlfkIu94EPuCNA8z/kR//9ZFOR4aSUFYfInoJt8ueTQprw45LHpQkOHmu3r+eJ65e6pQ0qELUGPXFERoQ4Eov9rCRgDLFSJjtwfi6D5wfTq7LtJrQS7WkqzEcrWjryHe7Tyq0jDoaAU3ekvzBrFte5nPHENtNDH6+kObIC3WxinblAFK62X8whw8PzNWCs1SHEzCRb+gN1FHNQzbR7UqYRzWy7My5WORix9LVtcQydmlNQCVRbSf/14PeAcCvVWhDGVhDNjKqdX9iSilo84FBd73DUcPxyfHYXQ435LnlvZF6hTHUdLLQNFHfyw8rdX8V2Zsbzbp4t1yBqa7+7ZFxncYD3slgbjoxkPy271iE2jORjN5yxGRkU8/v+QO03F8VQcEZsZpokq461CtkP3d641zInQT54D49Jtue9qOhcOwvpw3i5aczMpv5Ddn9ixHGxn1z0K0ZY5SHPG7bflpqVHU2LKsYFs73keo9jkEef3f1Q5BMUlmlil5TMBLLR+RsK+TkESSD74GBW615f81cY+Wr21RfwXQyql4Tj19Ysw91WAhnc+y0k/9XoIl1RE0F9Cu/mwIAIKjoxMRf4S1dzbaRQrwtvryDxNNgSpRouAci+FG1VCXak/f";
+    };
+    extraConfig = ''
+      Match localuser ${user.username}
+        Include ${config.sops.templates."ssh-hosts".path}
     '';
   };
 
