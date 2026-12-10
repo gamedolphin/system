@@ -15,9 +15,11 @@ in
   sops.templates."Caddyfile" = {
     owner = "caddy";
     group = "caddy";
+    reloadUnits = [ "caddy.service" ];
     content = ''
       {
         email admin@${domain}
+        key_type p384
       }
 
       (hardening) {
